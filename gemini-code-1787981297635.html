@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genaro's Assistant - Financial & Savings Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F8FAFC;
+    --surface:#FFFFFF;
+    --ink:#0F172A;
+    --ink-soft:#64748B;
+    --primary:#2563EB;
+    --primary-dark:#1D4ED8;
+    --primary-light:#EFF6FF;
+    --success:#10B981;
+    --success-light:#ECFDF5;
+    --warning:#F59E0B;
+    --warning-light:#FEF3C7;
+    --danger:#EF4444;
+    --danger-light:#FEF2F2;
+    --border:#E2E8F0;
+    --radius:16px;
+    --shadow:0 1px 3px rgba(15,23,42,0.04), 0 10px 25px -5px rgba(15,23,42,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3{ font-weight:700; letter-spacing:-0.02em; }
+  .num{ font-family:'JetBrains+Mono',monospace; font-variant-numeric:tabular-nums; }
+  button{ font-family:inherit; cursor:pointer; }
+  a{ color:inherit; }
+
+  /* ---------- App Shell ---------- */
+  .app{ display:flex; min-height:100vh; }
+  .sidebar{
+    width:240px; flex-shrink:0; background:var(--ink); color:#F8FAFC;
+    display:flex; flex-direction:column; padding:28px 20px; gap:32px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{ display:flex; flex-direction:column; gap:4px; padding:0 4px; }
+  .brand .mark{ display:flex; align-items:center; gap:10px; }
+  .brand .dot{ width:12px;height:12px;border-radius:4px; background:var(--success); box-shadow:0 0 0 4px rgba(16,185,129,0.25); flex-shrink:0;}
+  .brand .en{ font-size:16px; font-weight:700; color:#fff; }
+  .brand .tag{ font-size:11.5px; color:#94A3B8; margin-top:2px;}
+
+  .nav{ display:flex; flex-direction:column; gap:6px; }
+  .nav button{
+    display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px;
+    border:none; background:transparent; font-family:inherit; text-align:left; width:100%;
+    color:#94A3B8; font-size:14px; font-weight:600; transition:background .15s, color .15s;
+  }
+  .nav button:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .nav button.active{ background:var(--primary); color:#fff; }
+  .nav button .ico{ width:18px; text-align:center; }
+
+  .sidebar-foot{ margin-top:auto; display:flex; flex-direction:column; gap:10px; }
+  .backup-row{ display:flex; gap:8px; }
+  .backup-row button{
+    flex:1; text-align:center; padding:9px 6px; border-radius:10px; font-size:11px; font-weight:600;
+    background:rgba(255,255,255,0.05); color:#94A3B8; border:1px solid rgba(255,255,255,0.1);
+  }
+  .backup-row button:hover{ color:#fff; border-color:rgba(255,255,255,0.3); }
+
+  .main{ flex:1; padding:32px 36px 60px; max-width:1200px; }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:16px;}
+  .topbar h1{ font-size:24px; margin:0; }
+  .topbar .sub{ font-size:13.5px; color:var(--ink-soft); margin-top:3px;}
+  
+  .topbar-controls{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .control-box{ display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:8px 14px; box-shadow:var(--shadow);}
+  .control-box label{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+  .control-box input{ border:none; outline:none; font-family:'JetBrains+Mono',monospace; font-weight:600; font-size:14px; color:var(--ink); background:transparent; width:85px; }
+
+  .hidden{ display:none !important; }
+
+  /* ---------- Cards ---------- */
+  .cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+  .card{ background:var(--surface); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); border:1px solid var(--border); position:relative; overflow:hidden;}
+  .card .label{ font-size:12px; color:var(--ink-soft); font-weight:600; text-transform:uppercase; letter-spacing:.04em;}
+  .card .value{ font-size:24px; font-weight:700; margin-top:8px; }
+  .card.blue{ border-top:3px solid var(--primary); }
+  .card.green{ border-top:3px solid var(--success); }
+  .card.orange{ border-top:3px solid var(--warning); }
+  .card.red{ border-top:3px solid var(--danger); }
+  .card .status-tag{ position:absolute; top:16px; right:16px; font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:20px; }
+  .status-tag.ok{ background:var(--success-light); color:var(--success); }
+  .status-tag.warn{ background:var(--warning-light); color:#B45309; }
+  .status-tag.danger{ background:var(--danger-light); color:var(--danger); }
+
+  /* ---------- Grid layout ---------- */
+  .grid-2{ display:grid; grid-template-columns:1.2fr 1fr; gap:20px; margin-bottom:24px; align-items:stretch; }
+
+  .panel{ background:var(--surface); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); border:1px solid var(--border); }
+  .panel h2{ font-size:16px; margin:0 0 16px; display:flex; align-items:center; gap:8px; }
+  .panel h2 .ico{ color:var(--primary); }
+
+  /* ---------- Savings Circle & Reminders Box ---------- */
+  .savings-widget{ display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+  .savings-circle-wrap{ position:relative; width:130px; height:130px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .savings-circle-wrap svg{ transform:rotate(-90deg); width:130px; height:130px; }
+  .circle-bg{ fill:none; stroke:var(--border); stroke-width:12; }
+  .circle-progress{ fill:none; stroke:var(--success); stroke-width:12; stroke-linecap:round; transition:stroke-dashoffset 0.5s ease; }
+  .circle-inner{ position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .circle-inner .val{ font-size:18px; font-weight:700; }
+  .circle-inner .sub-txt{ font-size:10.5px; color:var(--ink-soft); font-weight:600; margin-top:2px; }
+
+  .reminder-bubble-box{ flex:1; background:linear-gradient(135deg, var(--success-light), #FFFFFF); border:1px solid #A7F3D0; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; cursor:pointer; transition:transform 0.1s; }
+  .reminder-bubble-box:hover{ border-color:#34D399; }
+  .reminder-header{ display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:700; color:#065F46; }
+  .reminder-msg{ font-size:13px; color:#064E3B; line-height:1.5; font-weight:500; font-style:italic; }
+  .reminder-tip{ font-size:10px; color:#047857; text-align:right; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; }
+
+  /* ---------- Advisory widget ---------- */
+  .advisory-card{ background:linear-gradient(135deg, var(--primary-light), #FFFFFF); border:1px solid #BFDBFE; display:flex; flex-direction:column; justify-content:space-between; }
+  .advisory-card h2{ color:var(--primary-dark); }
+  .advisory-body{ font-size:14px; line-height:1.6; color:#1E40AF; padding:8px 0; }
+  .advisory-metrics{ display:flex; gap:16px; margin-top:12px; padding-top:12px; border-top:1px solid #BFDBFE; font-size:13px; font-weight:600; flex-wrap:wrap; }
+  .advisory-metrics span{ color:var(--ink); }
+
+  /* ---------- Form ---------- */
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field.full{ grid-column:1 / -1; }
+  .field label{ font-size:12px; font-weight:600; color:var(--ink-soft); }
+  .field input, .field select, .field textarea{
+    border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:14px; font-family:inherit;
+    background:var(--bg); color:var(--ink); outline:none; transition:border-color .15s, background .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{ border-color:var(--primary); background:#fff; }
+  .field textarea{ resize:vertical; min-height:50px; }
+  .submit-btn{
+    margin-top:16px; text-align:center; background:var(--primary); color:#fff; font-weight:600; font-size:14px;
+    padding:12px; border-radius:10px; transition:background .15s; display:block; width:100%; border:none;
+  }
+  .submit-btn:hover{ background:var(--primary-dark); }
+
+  .cat-pill{ display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+
+  /* ---------- Table ---------- */
+  .table-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; text-align:left; }
+  th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); font-weight:700; padding:10px 12px; border-bottom:2px solid var(--border);}
+  td{ padding:12px; border-bottom:1px solid var(--border); }
+  tr:last-child td{ border-bottom:none; }
+  td.amt{ font-family:'JetBrains+Mono',monospace; font-weight:600; }
+  .del-btn{ color:var(--danger); font-size:12px; font-weight:600; padding:4px 8px; border-radius:6px; border:none; background:transparent; }
+  .del-btn:hover{ background:var(--danger-light); }
+  .empty-row td{ text-align:center; color:var(--ink-soft); padding:32px 12px; font-size:13px; }
+
+  .chart-box{ position:relative; height:220px; display:flex; align-items:center; justify-content:center; }
+  footer{ text-align:center; font-size:12px; color:var(--ink-soft); margin-top:32px; }
+
+  /* ---------- Mobile ---------- */
+  @media(max-width:880px){
+    .app{ flex-direction:column; }
+    .sidebar{ position:fixed; bottom:0; left:0; right:0; top:auto; height:auto; width:100%; flex-direction:row;
+      align-items:center; padding:10px 16px; z-index:50; box-shadow:0 -4px 20px rgba(0,0,0,0.15); }
+    .brand,.sidebar-foot{ display:none; }
+    .nav{ flex-direction:row; flex:1; justify-content:space-around; }
+    .nav button{ flex-direction:column; font-size:10px; gap:3px; padding:6px; text-align:center;}
+    .main{ padding:20px 16px 90px; }
+    .cards{ grid-template-columns:1fr 1fr; }
+    .grid-2{ grid-template-columns:1fr; }
+  }
+  @media(max-width:480px){
+    .cards{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="mark"><span class="dot"></span><span class="en">Genaro's Assistant</span></div>
+      <div class="tag">Monthly Expense & Savings Tracker</div>
+    </div>
+    <div class="nav">
+      <button class="active" data-view="dashboard"><span class="ico">◆</span><span>Dashboard</span></button>
+      <button data-view="add"><span class="ico">+</span><span>Add Expense</span></button>
+      <button data-view="savings-add"><span class="ico">💰</span><span>Add Manual Savings</span></button>
+      <button data-view="history"><span class="ico">≡</span><span>Transactions</span></button>
+    </div>
+    <div class="sidebar-foot">
+      <div class="backup-row">
+        <button id="saveBackup">Export Data</button>
+        <button id="loadBackupBtn">Import Data</button>
+      </div>
+      <input type="file" id="loadBackupInput" accept="application/json" style="display:none">
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>Welcome, Genaro ✨</h1>
+        <div class="sub">Monitor your monthly expenses, manual savings, and keep your goals on track.</div>
+      </div>
+      <div class="topbar-controls">
+        <div class="control-box">
+          <label>Monthly Salary ($)</label>
+          <input type="number" id="salaryInput" value="4500" step="100">
+        </div>
+        <div class="control-box">
+          <label>Target Savings ($)</label>
+          <input type="number" id="targetSavingsInput" value="500" step="50">
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="view-dashboard">
+      <div class="cards">
+        <div class="card blue">
+          <div class="label">Monthly Salary</div>
+          <div class="value num" id="cardSalary">$4,500</div>
+        </div>
+        <div class="card orange">
+          <div class="label">Total Spent</div>
+          <div class="value num" id="cardSpent">$0</div>
+        </div>
+        <div class="card blue">
+          <div class="label">Net Remaining</div>
+          <div class="value num" id="cardRemaining">$4,500</div>
+        </div>
+        <div class="card" id="savingsCard">
+          <span class="status-tag ok" id="savingsTag">Optimal</span>
+          <div class="label">Total Saved (Manual + Net)</div>
+          <div class="value num" id="cardTotalSavings">$0</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2><span class="ico">◎</span><span>Savings Goal & Progress</span></h2>
+          <div class="savings-widget">
+            <div class="savings-circle-wrap">
+              <svg viewBox="0 0 100 100">
+                <circle class="circle-bg" cx="50" cy="50" r="40"></circle>
+                <circle class="circle-progress" id="circleProgress" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+              </svg>
+              <div class="circle-inner">
+                <span class="val num" id="circleVal">$0</span>
+                <span class="sub-txt" id="circleSub">OF $500</span>
+              </div>
+            </div>
+            <div class="reminder-bubble-box" id="reminderBox" title="Click to change tip">
+              <div class="reminder-header">
+                <span style="color:#059669; display:flex; align-items:center; gap:4px;">💡 Financial Insight</span>
+                <span class="reminder-tip">Click to change</span>
+              </div>
+              <div class="reminder-msg" id="reminderText">
+                "Do not save what is left after spending, but spend what is left after saving." — Warren Buffett
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel advisory-card">
+          <h2><span class="ico">⚡</span><span>Financial Advisory & Alerts</span></h2>
+          <div class="advisory-body" id="advisoryText">
+            Your savings rate is currently healthy. Keep tracking your expenses to maintain your targets above 15% and your $500 goal!
+          </div>
+          <div class="advisory-metrics">
+            <div>Manual Savings: <span class="num" id="advManualSavings">$0</span></div>
+            <div>Target Goal: <span class="num" id="advTargetSavings">$500</span></div>
+            <div>Min 15% Target: <span class="num" id="advMin15">$675</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2><span class="ico">▤</span><span>Expenses by Category</span></h2>
+          <div class="chart-box" id="categoryChartContainer"></div>
+        </div>
+
+        <div class="panel">
+          <h2><span class="ico">▦</span><span>Daily Spending Trend</span></h2>
+          <div class="chart-box" id="trendChartContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Expense View -->
+    <div id="view-add" class="hidden">
+      <div class="panel" style="max-width:560px;">
+        <h2><span class="ico">+</span><span>Log New Expense</span></h2>
+        <div id="expenseForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="fDate">Date</label>
+              <input type="date" id="fDate">
+            </div>
+            <div class="field">
+              <label for="fCategory">Category</label>
+              <select id="fCategory">
+                <option value="Food">Food & Dining</option>
+                <option value="Transport">Transportation</option>
+                <option value="Utilities">Utilities & Bills</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Health">Health & Fitness</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="fAmount">Amount ($)</label>
+              <input type="number" id="fAmount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+            </div>
+            <div class="field full">
+              <label for="fNotes">Notes (Optional)</label>
+              <textarea id="fNotes" placeholder="Add any details..."></textarea>
+            </div>
+          </div>
+          <div id="formError" style="display:none; color:var(--danger); font-size:12.5px; font-weight:600; margin-top:10px;"></div>
+          <button type="button" id="addExpenseBtn" class="submit-btn">Add Expense</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Manual Savings View -->
+    <div id="view-savings-add" class="hidden">
+      <div class="panel" style="max-width:560px;">
+        <h2><span class="ico">💰</span><span>Deposit to Savings</span></h2>
+        <div class="sub" style="margin-bottom:16px;">Add funds directly to your savings pool manually.</div>
+        <div id="savingsForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="sDate">Date</label>
+              <input type="date" id="sDate">
+            </div>
+            <div class="field">
+              <label for="sAmount">Savings Amount ($)</label>
+              <input type="number" id="sAmount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+            </div>
+            <div class="field full">
+              <label for="sNotes">Note / Source (Optional)</label>
+              <input type="text" id="sNotes" placeholder="e.g. Monthly transfer, bonus...">
+            </div>
+          </div>
+          <div id="savingsFormError" style="display:none; color:var(--danger); font-size:12.5px; font-weight:600; margin-top:10px;"></div>
+          <button type="button" id="addSavingsBtn" class="submit-btn" style="background:var(--success);">Deposit to Savings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History View -->
+    <div id="view-history" class="hidden">
+      <div class="panel" style="margin-bottom:24px;">
+        <h2><span class="ico">≡</span><span>Savings Deposits History</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Notes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="savingsHistoryBody">
+              <tr class="empty-row"><td colspan="5">No manual savings deposits recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="ico">≡</span><span>Expense Transactions History</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Notes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr class="empty-row"><td colspan="5">No expense transactions recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer>Genaro's Assistant — Data saved locally in your browser.</footer>
+  </div>
+</div>
+
+<script>
+const catColors = {
+  Food:{bg:'#ECFDF5',fg:'#065F46',chart:'#10B981'},
+  Transport:{bg:'#EFF6FF',fg:'#1E40AF',chart:'#2563EB'},
+  Utilities:{bg:'#F5F3FF',fg:'#5B21B6',chart:'#8B5CF6'},
+  Entertainment:{bg:'#FEF3C7',fg:'#92400E',chart:'#F59E0B'},
+  Health:{bg:'#FEF2F2',fg:'#991B1B',chart:'#EF4444'},
+  Shopping:{bg:'#F0FDFA',fg:'#115E59',chart:'#14B8A6'},
+  Other:{bg:'#F1F5F9',fg:'#475569',chart:'#64748B'}
+};
+
+const englishReminders = [
+  "\"Do not save what is left after spending, but spend what is left after saving.\" — Warren Buffett",
+  "\"A budget is telling your money where to go instead of wondering where it went.\" — Dave Ramsey",
+  "\"Beware of little expenses; a small leak will sink a great ship.\" — Benjamin Franklin",
+  "\"The habit of saving is itself an education; it fosters every virtue, teaches self-denial.\" — T.T. Munger",
+  "\"An investment in knowledge pays the best interest.\" — Benjamin Franklin",
+  "\"Wealth consists not in having great possessions, but in having few wants.\" — Epictetus",
+  "\"Financial freedom is available to those who learn about it and work for it.\" — Robert Kiyosaki"
+];
+
+let salary = 4500;
+let targetSavings = 500;
+let expenses = [];
+let savingsDeposits = [];
+
+let currentReminderIndex = 0;
+function rotateReminder() {
+  currentReminderIndex = (currentReminderIndex + 1) % englishReminders.length;
+  document.getElementById('reminderText').textContent = englishReminders[currentReminderIndex];
+}
+document.getElementById('reminderBox').addEventListener('click', rotateReminder);
+
+document.getElementById('salaryInput').addEventListener('input', e=>{
+  salary = parseFloat(e.target.value) || 0;
+  render();
+});
+
+document.getElementById('targetSavingsInput').addEventListener('input', e=>{
+  targetSavings = parseFloat(e.target.value) || 0;
+  render();
+});
+
+document.getElementById('fDate').valueAsDate = new Date();
+document.getElementById('sDate').valueAsDate = new Date();
+document.getElementById('reminderText').textContent = englishReminders[0];
+
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['dashboard','add','savings-add','history'].forEach(v=>{
+      document.getElementById('view-'+v).classList.toggle('hidden', v !== btn.dataset.view);
+    });
+  });
+});
+
+function showFormError(text){
+  const el = document.getElementById('formError');
+  el.textContent = text;
+  el.style.display = text ? 'block' : 'none';
+}
+
+function showSavingsFormError(text){
+  const el = document.getElementById('savingsFormError');
+  el.textContent = text;
+  el.style.display = text ? 'block' : 'none';
+}
+
+function addExpense(){
+  const dateEl = document.getElementById('fDate');
+  const amountEl = document.getElementById('fAmount');
+  const date = dateEl.value || new Date().toISOString().slice(0,10);
+  const category = document.getElementById('fCategory').value;
+  const amountRaw = amountEl.value;
+  const amount = parseFloat(amountRaw);
+  const notes = document.getElementById('fNotes').value.trim();
+
+  if(amountRaw === '' || isNaN(amount) || amount <= 0){
+    showFormError('Please enter a valid amount greater than zero.');
+    amountEl.focus();
+    return;
+  }
+  showFormError('');
+
+  expenses.push({ id: Date.now(), date, category, amount, notes });
+
+  amountEl.value = '';
+  document.getElementById('fNotes').value = '';
+  dateEl.valueAsDate = new Date();
+
+  document.querySelector('.nav button[data-view="dashboard"]').click();
+  render();
+}
+
+function addManualSavings(){
+  const dateEl = document.getElementById('sDate');
+  const amountEl = document.getElementById('sAmount');
+  const date = dateEl.value || new Date().toISOString().slice(0,10);
+  const amountRaw = amountEl.value;
+  const amount = parseFloat(amountRaw);
+  const notes = document.getElementById('sNotes').value.trim();
+
+  if(amountRaw === '' || isNaN(amount) || amount <= 0){
+    showSavingsFormError('Please enter a valid savings amount greater than zero.');
+    amountEl.focus();
+    return;
+  }
+  showSavingsFormError('');
+
+  savingsDeposits.push({ id: Date.now(), date, amount, notes });
+
+  amountEl.value = '';
+  document.getElementById('sNotes').value = '';
+  dateEl.valueAsDate = new Date();
+
+  document.querySelector('.nav button[data-view="dashboard"]').click();
+  render();
+}
+
+document.getElementById('addExpenseBtn').addEventListener('click', addExpense);
+document.getElementById('fAmount').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); addExpense(); }
+});
+
+document.getElementById('addSavingsBtn').addEventListener('click', addManualSavings);
+document.getElementById('sAmount').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); addManualSavings(); }
+});
+
+function deleteExpense(id){
+  expenses = expenses.filter(x=>x.id !== id);
+  render();
+}
+
+function deleteSavingsDeposit(id){
+  savingsDeposits = savingsDeposits.filter(x=>x.id !== id);
+  render();
+}
+
+function computeFinances(){
+  const totalSpent = expenses.reduce((s,e)=>s+e.amount,0);
+  const remaining = salary - totalSpent;
+  const totalManualSavings = savingsDeposits.reduce((s,d)=>s+d.amount,0);
+  const combinedSavings = totalManualSavings + Math.max(0, remaining);
+  const savingsRate = salary > 0 ? (combinedSavings / salary) * 100 : 0;
+  return { totalSpent, remaining, totalManualSavings, combinedSavings, savingsRate };
+}
+
+function fmt(n){
+  return '$' + n.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+}
+
+function render(){
+  const { totalSpent, remaining, totalManualSavings, combinedSavings, savingsRate } = computeFinances();
+  const min15Threshold = salary * 0.15;
+
+  document.getElementById('cardSalary').textContent = fmt(salary);
+  document.getElementById('cardSpent').textContent = fmt(totalSpent);
+  document.getElementById('cardRemaining').textContent = fmt(remaining);
+  document.getElementById('cardTotalSavings').textContent = fmt(combinedSavings);
+
+  document.getElementById('advManualSavings').textContent = fmt(totalManualSavings);
+  document.getElementById('advTargetSavings').textContent = fmt(targetSavings);
+  document.getElementById('advMin15').textContent = fmt(min15Threshold);
+
+  // Circle progress calculation
+  const circleValEl = document.getElementById('circleVal');
+  const circleSubEl = document.getElementById('circleSub');
+  const circleProgressEl = document.getElementById('circleProgress');
+  
+  circleValEl.textContent = fmt(combinedSavings);
+  circleSubEl.textContent = `OF ${fmt(targetSavings)}`;
+  
+  const radius = 40;
+  const circ = 2 * Math.PI * radius;
+  const ratio = targetSavings > 0 ? Math.min(combinedSavings / targetSavings, 1) : 0;
+  const offset = circ - (ratio * circ);
+  circleProgressEl.style.strokeDashoffset = offset;
+
+  const savingsCard = document.getElementById('savingsCard');
+  const savingsTag = document.getElementById('savingsTag');
+  const advisoryText = document.getElementById('advisoryText');
+
+  savingsCard.className = 'card';
+  if(combinedSavings < targetSavings || savingsRate < 15){
+    savingsCard.classList.add('orange');
+    savingsTag.className = 'status-tag warn';
+    savingsTag.textContent = 'Building Up';
+    advisoryText.innerHTML = `⚠️ <strong>Notice, Genaro:</strong> Your total savings (${fmt(combinedSavings)}) are currently under your target of ${fmt(targetSavings)} or the 15% threshold (${fmt(min15Threshold)}). Keep tracking expenses and adding deposits!`;
+  } else {
+    savingsCard.classList.add('green');
+    savingsTag.className = 'status-tag ok';
+    savingsTag.textContent = 'Optimal';
+    advisoryText.innerHTML = `✅ <strong>Excellent work, Genaro!</strong> Your combined savings rate (${savingsRate.toFixed(1)}%) and total savings (${fmt(combinedSavings)}) are healthy and successfully meeting your goals.`;
+  }
+
+  renderHistory();
+  renderCharts();
+}
+
+function renderHistory(){
+  // Savings History
+  const sBody = document.getElementById('savingsHistoryBody');
+  const sortedSavings = [...savingsDeposits].sort((a,b)=> b.date.localeCompare(a.date) || b.id - a.id);
+  if(sortedSavings.length === 0){
+    sBody.innerHTML = `<tr class="empty-row"><td colspan="5">No manual savings deposits recorded yet.</td></tr>`;
+  } else {
+    sBody.innerHTML = sortedSavings.map(d=>`<tr>
+      <td>${d.date}</td>
+      <td><span class="cat-pill" style="background:var(--success-light);color:var(--success)">Savings Deposit</span></td>
+      <td class="amt">${fmt(d.amount)}</td>
+      <td>${d.notes ? escapeHtml(d.notes) : '—'}</td>
+      <td><button class="del-btn" onclick="deleteSavingsDeposit(${d.id})">Delete</button></td>
+    </tr>`).join('');
+  }
+
+  // Expense History
+  const body = document.getElementById('historyBody');
+  const sortedExpenses = [...expenses].sort((a,b)=> b.date.localeCompare(a.date) || b.id - a.id);
+  if(sortedExpenses.length === 0){
+    body.innerHTML = `<tr class="empty-row"><td colspan="5">No expense transactions recorded yet.</td></tr>`;
+    return;
+  }
+  body.innerHTML = sortedExpenses.map(e=>{
+    const c = catColors[e.category] || catColors.Other;
+    return `<tr>
+      <td>${e.date}</td>
+      <td><span class="cat-pill" style="background:${c.bg};color:${c.fg}">${e.category}</span></td>
+      <td class="amt">${fmt(e.amount)}</td>
+      <td>${e.notes ? escapeHtml(e.notes) : '—'}</td>
+      <td><button class="del-btn" onclick="deleteExpense(${e.id})">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderCharts(){
+  const cats = Object.keys(catColors);
+  const totals = cats.map(c => expenses.filter(e=>e.category===c).reduce((s,e)=>s+e.amount,0));
+  const hasData = totals.some(t=>t>0);
+
+  const catContainer = document.getElementById('categoryChartContainer');
+  if (hasData) {
+    const totalSum = totals.reduce((a,b)=>a+b, 0);
+    let cumulativeAngle = 0;
+    let svgSlices = '';
+    cats.forEach((c, idx) => {
+      const val = totals[idx];
+      if (val <= 0) return;
+      const angle = (val / totalSum) * 360;
+      const x1 = 75 + 55 * Math.cos(Math.PI * (cumulativeAngle - 90) / 180);
+      const y1 = 75 + 55 * Math.sin(Math.PI * (cumulativeAngle - 90) / 180);
+      const x2 = 75 + 55 * Math.cos(Math.PI * (cumulativeAngle + angle - 90) / 180);
+      const y2 = 75 + 55 * Math.sin(Math.PI * (cumulativeAngle + angle - 90) / 180);
+      const largeArc = angle > 180 ? 1 : 0;
+      svgSlices += `<path d="M 75 75 L ${x1} ${y1} A 55 55 0 ${largeArc} 1 ${x2} ${y2} Z" fill="${catColors[c].chart}" />`;
+      cumulativeAngle += angle;
+    });
+
+    let legendHtml = '<div style="display:flex; flex-direction:column; gap:6px; font-size:12px; margin-left:16px; max-height:180px; overflow-y:auto;">';
+    cats.forEach((c, idx) => {
+      if (totals[idx] > 0) {
+        legendHtml += `<div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:3px; background:${catColors[c].chart}; display:inline-block;"></span><span>${c}: ${fmt(totals[idx])}</span></div>`;
+      }
+    });
+    legendHtml += '</div>';
+
+    catContainer.innerHTML = `<svg viewBox="0 0 150 150" width="140" height="140">${svgSlices}<circle cx="75" cy="75" r="35" fill="#fff"/></svg>` + legendHtml;
+  } else {
+    catContainer.innerHTML = `<div style="color:var(--ink-soft); font-size:13px; text-align:center;">No data available yet</div>`;
+  }
+
+  const today = new Date();
+  const y = today.getFullYear(), m = today.getMonth();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const dayTotals = Array(daysInMonth).fill(0);
+  expenses.forEach(e=>{
+    const d = new Date(e.date+'T00:00:00');
+    if(d.getFullYear()===y && d.getMonth()===m){
+      dayTotals[d.getDate()-1] += e.amount;
+    }
+  });
+
+  const trendContainer = document.getElementById('trendChartContainer');
+  const maxVal = Math.max(...dayTotals, 10);
+  const chartHeight = 150;
+  const chartWidth = 360;
+  const barWidth = Math.max(2, Math.floor((chartWidth / daysInMonth) - 4));
+
+  let barsSvg = '';
+  dayTotals.forEach((val, i) => {
+    const h = (val / maxVal) * chartHeight;
+    const x = i * (chartWidth / daysInMonth) + 2;
+    const yCoord = chartHeight - h;
+    barsSvg += `<rect x="${x}" y="${yCoord}" width="${barWidth}" height="${h}" rx="2" fill="#2563EB"><title>Day ${i+1}: ${fmt(val)}</title></rect>`;
+  });
+
+  trendContainer.innerHTML = `<svg viewBox="0 0 ${chartWidth} ${chartHeight + 20}" width="100%" height="100%" style="overflow:visible;">${barsSvg}<line x1="0" y1="${chartHeight}" x2="${chartWidth}" y2="${chartHeight}" stroke="#E2E8F0" stroke-width="2"/></svg>`;
+}
+
+document.getElementById('saveBackup').addEventListener('click', ()=>{
+  const data = JSON.stringify({ salary, targetSavings, expenses, savingsDeposits }, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = `genaro-finance-backup-${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('loadBackupBtn').addEventListener('click', ()=>{
+  document.getElementById('loadBackupInput').click();
+});
+
+document.getElementById('loadBackupInput').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = evt=>{
+    try{
+      const data = JSON.parse(evt.target.result);
+      if(typeof data.salary === 'number') salary = data.salary;
+      if(typeof data.targetSavings === 'number') targetSavings = data.targetSavings;
+      if(Array.isArray(data.expenses)) expenses = data.expenses;
+      if(Array.isArray(data.savingsDeposits)) savingsDeposits = data.savingsDeposits;
+      document.getElementById('salaryInput').value = salary;
+      document.getElementById('targetSavingsInput').value = targetSavings;
+      render();
+    }catch(err){
+      alert('Sorry, could not read the backup file.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+render();
+</script>
+</body>
+</html>
